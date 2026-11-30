@@ -1,8 +1,23 @@
+const user = require("../models/user")
 const User = require("../models/user")
 
 const registerUser = async(req, res) =>{
     try{
         const { name, email, password, age} = req.body
+        
+        if(!name || !email || !password || !age){
+            message:"all fields must be filled"
+        }
+        const existinguser = await User.findOne({email})
+        if(existinguser){
+            return res.status(409).json({
+                success:false,
+                message:"User Already Exist",
+                data:email
+            })
+        }
+
+
 
         const data = new User({
             name,
@@ -26,5 +41,32 @@ const registerUser = async(req, res) =>{
         })
     }
 }
+const loginUser = async (req,res)=>{
+    try{
+        if(!user){
+            return res.status(200).json({
+                success:false,
+                message:"not found"
+            })
+        }
+        if(user.password!=password){
+            return res.status(200).json({
+                success:false,
+                message:"password incorrect"
+            })
+
+        }
+        
+    }catch(error)
+    {
+        console.log(error)
+    }
+}
+
+
+
+
+
+
 
 module.exports = {registerUser}
