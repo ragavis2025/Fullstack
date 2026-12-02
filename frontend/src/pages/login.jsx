@@ -14,20 +14,21 @@ function Login() {
   });
   }
   const navigate=useNavigate();
-  const handleSubmit = async(e)=>{
-    //const registerdata=location.state
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     try{
-      const response=await API.post("/api/users/login",loginData)
-      if(response.data.success===true){
-      alert("Login successful");
-      navigate("/dashboard",{state:response.data.user})
+      const response = await API.post("/api/users/login", logindata)
+      if(response.data.success === true){
+        
+        localStorage.setItem("token", response.data.token)
+        
+        alert("login success");
+        navigate("/dashboard", {state: response.data.user})
       }
+    } catch(error){
+      console.log(error.response.data);
     }
-    catch(error){
-      console.log(error)
-    }
-  }
+  };
   return(
     <div className="min-h-screen flex items-center justify-center bg-bg-emerald-100/60 p-4">
     <form onSubmit={handleSubmit} className="w-full max-w-xs p-4 bg-white rounded-xl border-2 border-black shadow-lg space-y-3">
