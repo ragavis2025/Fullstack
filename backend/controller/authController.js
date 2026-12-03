@@ -48,13 +48,7 @@ const registerUser = async (req, res) =>{
                 message:"Email already exist error"
             })
         }
-
-
-        res.status(500).json({
-            success: false,
-            message: "Registraiton failed",
-            data: error
-        })
+        next(error);
     }
 }
 const loginUser = async(req,res)=>{
@@ -100,10 +94,7 @@ const loginUser = async(req,res)=>{
         });
 
     }catch(error){
-    res.status(500).json({
-        success:false,
-        message:error
-    })
+        next(error);
 }
 }
 
