@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import API from "../components/api";
-import {jwtDecode} from "jwt-decode"
 
 function Dashboard(){
     const location = useLocation();
@@ -17,11 +16,11 @@ function Dashboard(){
         const getdata = async()=>{
             try {
               const token = localStorage.getItem("token")
-          const response = await API.get("/api/users/getuserbyId",{
-            headers:{
-              Authorization: `Bearer ${token}`  
-            }
-          });
+              const response = await API.get("/api/users/getuserbyId",{
+              headers:{
+                Authorization: `Bearer ${token}`  
+              }
+            });
           if (response.data.success === true) {
             setUserdataa(response.data.data);
           } else {
@@ -43,32 +42,12 @@ function Dashboard(){
         <div>
             <button>Button1</button>
            {/*<button onClick={checkendpoint}>Button</button> */}
+            <h2>Student Details</h2>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>S.No</th>
-                        <th>User _id</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Age</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {userDataa.map((user,index)=>(
-                        <tr key={user._id}>
-                            <td>{index+1}</td>
-                            <td>{user._id}</td>
-                            <td>{user.name}</td>
-                            <td>{user.email}</td>
-                            <td>{user.age}</td>
-
-                        </tr>
-
-                    ))
-                }
-                </tbody>
-            </table>
+            <p>Name: {userDataa.name}</p>
+            <p>Email: {userDataa.email}</p>
+            <p>Age: {userDataa.age}</p>
+            <p>Role: {userDataa.role}</p>
         </div>
     );
 }
