@@ -31,9 +31,10 @@ app.use(express.json())
 const authRoutes = require("./routes/authRoutes")
 const userRoutes = require("./routes/userRoutes")
 const errormiddleware = require("./middleware/errorhandlingmiddleware")
-
-app.use("/api/users", userRoutes);
-app.use("/api/auth", authRoutes);
+const limiter = require("./middleware/ratemiddleware")
+app.use(limiter);
+app.use("/api/users",limiter, userRoutes);
+app.use("/api/auth",limiter, authRoutes);
 app.use(errormiddleware)
 
 app.listen(5001,()=>{
