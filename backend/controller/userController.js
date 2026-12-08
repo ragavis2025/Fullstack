@@ -89,7 +89,7 @@ const updateuserprofile = async (req, res, next) => {
     }
 };
 
-const uploadProfilePhoto = async (req, res) => {
+const uploadProfilePhoto = async (req, res,next) => {
   try {
     // Check whether an image was uploaded
     if (!req.file) {

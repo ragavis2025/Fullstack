@@ -5,7 +5,9 @@ const dotenv = require("dotenv")
 dotenv.config()
 connectDB()
 
-const allowedorigins = ["http://localhost:5173"]
+const allowedorigins = ["http://localhost:5173",
+    "fullstack-eight-xi.vercel.app"
+]
 
 const corsOptions ={
     origin:function(origin,callback){
