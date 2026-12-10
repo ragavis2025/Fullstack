@@ -5,8 +5,10 @@ import API from "../../components/api";
 function ViewTasks() {
 
     const [tasks, setTasks] = useState([]);
+    const [projects, setProjects] = useState([]);
     const [editTask, setEditTask] = useState(null);
 
+    // GET ALL TASKS
     const getTasks = async () => {
         try {
             const token = localStorage.getItem("token");
@@ -17,17 +19,38 @@ function ViewTasks() {
                 }
             });
 
-            setTasks(res.data);
+            setTasks(res.data.tasks || []);
 
         } catch (error) {
+            console.log(error);
             alert(error.response?.data?.message || "Failed to fetch tasks");
+        }
+    };
+
+    // GET ALL PROJECTS
+    const getProjects = async () => {
+        try {
+            const token = localStorage.getItem("token");
+
+            const res = await API.get("/api/projects/getall", {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+
+            setProjects(res.data.projects || []);
+
+        } catch (error) {
+            console.log(error);
         }
     };
 
     useEffect(() => {
         getTasks();
+        getProjects();
     }, []);
 
+    // HANDLE INPUT CHANGE
     const handleChange = (e) => {
         setEditTask({
             ...editTask,
@@ -35,14 +58,17 @@ function ViewTasks() {
         });
     };
 
+    // SELECT TASK FOR EDIT
     const handleEdit = (task) => {
         setEditTask({
             ...task,
+            project: task.project?._id || "",
             assignedTo: task.assignedTo?._id || "",
             dueDate: task.dueDate?.slice(0, 10) || ""
         });
     };
 
+    // UPDATE TASK
     const handleUpdate = async (e) => {
         e.preventDefault();
 
@@ -66,6 +92,7 @@ function ViewTasks() {
             );
 
             alert(res.data.message);
+
             setEditTask(null);
             getTasks();
 
@@ -74,8 +101,12 @@ function ViewTasks() {
         }
     };
 
+    // DELETE TASK
     const handleDelete = async (id) => {
-        const confirmDelete = window.confirm("Are you sure you want to delete this task?");
+
+        const confirmDelete = window.confirm(
+            "Are you sure you want to delete this task?"
+        );
 
         if (!confirmDelete) {
             return;
@@ -84,11 +115,14 @@ function ViewTasks() {
         try {
             const token = localStorage.getItem("token");
 
-            const res = await API.delete(`/api/tasks/delete/${id}`, {
-                headers: {
-                    Authorization: `Bearer ${token}`
+            const res = await API.delete(
+                `/api/tasks/delete/${id}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
                 }
-            });
+            );
 
             alert(res.data.message);
             getTasks();
@@ -107,10 +141,16 @@ function ViewTasks() {
                     All Tasks
                 </h2>
 
+                {/* EDIT TASK FORM */}
                 {editTask && (
-                    <form onSubmit={handleUpdate} className="mb-8 p-4 border rounded space-y-3">
+                    <form
+                        onSubmit={handleUpdate}
+                        className="mb-8 p-4 border rounded space-y-3"
+                    >
 
-                        <h3 className="text-xl font-semibold">Edit Task</h3>
+                        <h3 className="text-xl font-semibold">
+                            Edit Task
+                        </h3>
 
                         <input
                             type="text"
@@ -131,25 +171,32 @@ function ViewTasks() {
                             required
                         />
 
-                        <input
-                            type="text"
+                        <label className="block font-medium">
+                            Select Project
+                        </label>
+
+                        <select
                             name="project"
                             value={editTask.project}
                             onChange={handleChange}
-                            placeholder="Project"
                             className="w-full border p-2 rounded"
                             required
-                        />
+                        >
+                            <option value="">Select Project</option>
 
-                        <input
-                            type="text"
-                            name="assignedTo"
-                            value={editTask.assignedTo}
-                            onChange={handleChange}
-                            placeholder="User MongoDB ID"
-                            className="w-full border p-2 rounded"
-                            required
-                        />
+                            {projects.map((project) => (
+                                <option
+                                    key={project._id}
+                                    value={project._id}
+                                >
+                                    {project.projectName}
+                                </option>
+                            ))}
+                        </select>
+
+                        <label className="block font-medium">
+                            Due Date
+                        </label>
 
                         <input
                             type="date"
@@ -161,6 +208,7 @@ function ViewTasks() {
                         />
 
                         <div className="flex gap-3">
+
                             <button
                                 type="submit"
                                 className="bg-teal-700 text-white px-4 py-2 rounded"
@@ -175,48 +223,85 @@ function ViewTasks() {
                             >
                                 Cancel
                             </button>
+
                         </div>
 
                     </form>
                 )}
 
+                {/* TASK TABLE */}
                 <div className="overflow-x-auto">
+
                     <table className="w-full border-collapse border">
 
                         <thead>
                             <tr className="bg-slate-200">
+
                                 <th className="border p-3">Title</th>
                                 <th className="border p-3">Description</th>
                                 <th className="border p-3">Project</th>
+                                <th className="border p-3">Team</th>
                                 <th className="border p-3">Assigned To</th>
+                                <th className="border p-3">Email</th>
                                 <th className="border p-3">Due Date</th>
                                 <th className="border p-3">Status</th>
                                 <th className="border p-3">Actions</th>
+
                             </tr>
                         </thead>
 
                         <tbody>
+
                             {tasks.length === 0 ? (
+
                                 <tr>
-                                    <td colSpan="7" className="text-center p-4">
+                                    <td colSpan="9" className="text-center p-4">
                                         No tasks found
                                     </td>
                                 </tr>
+
                             ) : (
+
                                 tasks.map((task) => (
+
                                     <tr key={task._id}>
-                                        <td className="border p-3">{task.title}</td>
-                                        <td className="border p-3">{task.description}</td>
-                                        <td className="border p-3">{task.project}</td>
+
                                         <td className="border p-3">
-                                            {task.assignedTo?.name}
+                                            {task.title}
                                         </td>
+
+                                        <td className="border p-3">
+                                            {task.description}
+                                        </td>
+
+                                        <td className="border p-3">
+                                            {task.project?.projectName || "N/A"}
+                                        </td>
+
+                                        <td className="border p-3">
+                                            {task.team?.teamName || "N/A"}
+                                        </td>
+
+                                        <td className="border p-3">
+                                            {task.assignedTo?.name || "N/A"}
+                                        </td>
+
+                                        <td className="border p-3">
+                                            {task.assignedTo?.email || "N/A"}
+                                        </td>
+
                                         <td className="border p-3">
                                             {task.dueDate?.slice(0, 10)}
                                         </td>
-                                        <td className="border p-3">{task.status}</td>
+
                                         <td className="border p-3">
+                                            {task.status}
+                                        </td>
+
+                                        <td className="border p-3">
+
                                             <div className="flex gap-2">
+
                                                 <button
                                                     onClick={() => handleEdit(task)}
                                                     className="bg-blue-600 text-white px-3 py-1 rounded"
@@ -230,17 +315,25 @@ function ViewTasks() {
                                                 >
                                                     Delete
                                                 </button>
+
                                             </div>
+
                                         </td>
+
                                     </tr>
+
                                 ))
+
                             )}
+
                         </tbody>
 
                     </table>
+
                 </div>
 
             </div>
+
         </div>
     );
 }

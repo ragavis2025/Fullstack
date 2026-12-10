@@ -7,37 +7,34 @@ function AddProject() {
     const [project, setProject] = useState({
         projectName: "",
         description: "",
-        teamLeader: "",
-        teamMembers: [""]
+        team: ""
     });
 
-    const [users, setUsers] = useState([]);
+    const [teams, setTeams] = useState([]);
 
     const token = localStorage.getItem("token");
 
-    useEffect(() => {
-        getUsers();
-    }, []);
-
-    const getUsers = async () => {
+    // GET ALL TEAMS
+    const getTeams = async () => {
         try {
-            const response = await API.get("/api/users/getusers", {
+            const response = await API.get("/api/teams/getall", {
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
             });
 
-            const userList = Array.isArray(response.data)
-                ? response.data
-                : response.data.users || response.data.data || [];
-
-            setUsers(userList.filter(user => user.role === "user"));
+            setTeams(response.data.teams || []);
 
         } catch (error) {
             console.log(error.response?.data || error.message);
         }
     };
 
+    useEffect(() => {
+        getTeams();
+    }, []);
+
+    // HANDLE INPUT CHANGE
     const handleChange = (e) => {
         setProject({
             ...project,
@@ -45,51 +42,14 @@ function AddProject() {
         });
     };
 
-    const handleMemberChange = (index, value) => {
-        const updatedMembers = [...project.teamMembers];
-
-        updatedMembers[index] = value;
-
-        setProject({
-            ...project,
-            teamMembers: updatedMembers
-        });
-    };
-
-    const addMember = () => {
-        setProject({
-            ...project,
-            teamMembers: [...project.teamMembers, ""]
-        });
-    };
-
-    const removeMember = (index) => {
-        const updatedMembers = project.teamMembers.filter(
-            (member, i) => i !== index
-        );
-
-        setProject({
-            ...project,
-            teamMembers: updatedMembers
-        });
-    };
-
+    // ADD PROJECT
     const handleSubmit = async (e) => {
         e.preventDefault();
-
-        const selectedMembers = project.teamMembers.filter(
-            member => member !== ""
-        );
-
-        const projectData = {
-            ...project,
-            teamMembers: selectedMembers
-        };
 
         try {
             const response = await API.post(
                 "/api/projects/add",
-                projectData,
+                project,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`
@@ -102,131 +62,105 @@ function AddProject() {
             setProject({
                 projectName: "",
                 description: "",
-                teamLeader: "",
-                teamMembers: [""]
+                team: ""
             });
 
         } catch (error) {
             console.log(error.response?.data || error.message);
-            alert(error.response?.data?.message || "Project creation failed");
+
+            alert(
+                error.response?.data?.message ||
+                "Project creation failed"
+            );
         }
     };
 
     return (
-        <div className="max-w-xl mx-auto mt-10 bg-white p-6 rounded-lg shadow">
+        <div className="min-h-screen bg-slate-100 p-6">
 
-            <h2 className="text-2xl font-bold text-teal-700 mb-6">
-                Add Project
-            </h2>
+            <div className="max-w-xl mx-auto mt-10 bg-white p-6 rounded-lg shadow">
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+                <h2 className="text-2xl font-bold text-teal-700 mb-6">
+                    Add Project
+                </h2>
 
-                <div>
-                    <label>Project Name</label>
-                    <input
-                        type="text"
-                        name="projectName"
-                        value={project.projectName}
-                        onChange={handleChange}
-                        className="w-full border p-2 rounded"
-                        required
-                    />
-                </div>
+                <form onSubmit={handleSubmit} className="space-y-4">
 
-                <div>
-                    <label>Description</label>
-                    <textarea
-                        name="description"
-                        value={project.description}
-                        onChange={handleChange}
-                        className="w-full border p-2 rounded"
-                        required
-                    />
-                </div>
+                    <div>
+                        <label className="block mb-1">
+                            Project Name
+                        </label>
 
-                <div>
-                    <label>Team Leader</label>
-                    <select
-                        name="teamLeader"
-                        value={project.teamLeader}
-                        onChange={handleChange}
-                        className="w-full border p-2 rounded"
-                        required
-                    >
-                        <option value="">Select Team Leader</option>
+                        <input
+                            type="text"
+                            name="projectName"
+                            value={project.projectName}
+                            onChange={handleChange}
+                            className="w-full border p-2 rounded"
+                            required
+                        />
+                    </div>
 
-                        {users.map(user => (
-                            <option key={user._id} value={user._id}>
-                                {user.name} - {user.email}
+                    <div>
+                        <label className="block mb-1">
+                            Description
+                        </label>
+
+                        <textarea
+                            name="description"
+                            value={project.description}
+                            onChange={handleChange}
+                            className="w-full border p-2 rounded"
+                            required
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block mb-1">
+                            Select Team
+                        </label>
+
+                        <select
+                            name="team"
+                            value={project.team}
+                            onChange={handleChange}
+                            className="w-full border p-2 rounded"
+                            required
+                        >
+                            <option value="">
+                                Select Team
                             </option>
-                        ))}
-                    </select>
-                </div>
 
-                <div>
-                    <label className="font-semibold">Team Members</label>
+                            {teams.map((team) => (
+                                <option
+                                    key={team._id}
+                                    value={team._id}
+                                >
+                                    {team.teamName}
+                                </option>
+                            ))}
 
-                    {project.teamMembers.map((member, index) => (
-                        <div key={index} className="mt-3">
+                        </select>
 
-                            <div className="flex justify-between mb-1">
-                                <label>Member {index + 1}</label>
-
-                                {project.teamMembers.length > 1 && (
-                                    <button
-                                        type="button"
-                                        onClick={() => removeMember(index)}
-                                        className="text-red-600 text-sm"
-                                    >
-                                        Remove
-                                    </button>
-                                )}
-                            </div>
-
-                            <select
-                                value={member}
-                                onChange={(e) =>
-                                    handleMemberChange(index, e.target.value)
-                                }
-                                className="w-full border p-2 rounded"
-                                required
-                            >
-                                <option value="">Select Member</option>
-
-                                {users.map(user => (
-                                    <option
-                                        key={user._id}
-                                        value={user._id}
-                                        disabled={
-                                            project.teamMembers.includes(user._id) &&
-                                            member !== user._id
-                                        }
-                                    >
-                                        {user.name} - {user.email}
-                                    </option>
-                                ))}
-                            </select>
-
-                        </div>
-                    ))}
+                        {teams.length === 0 && (
+                            <p className="text-red-500 text-sm mt-1">
+                                No teams available. Please create a team first.
+                            </p>
+                        )}
+                    </div>
 
                     <button
-                        type="button"
-                        onClick={addMember}
-                        className="mt-4 border border-teal-700 text-teal-700 px-4 py-2 rounded"
+                        type="submit"
+                        disabled={teams.length === 0}
+                        className="w-full bg-teal-700 text-white py-2 rounded disabled:bg-slate-400"
                     >
-                        + Add Member
+                        Create Project
                     </button>
-                </div>
 
-                <button
-                    type="submit"
-                    className="w-full bg-teal-700 text-white py-2 rounded"
-                >
-                    Create Project
-                </button>
+                </form>
 
-            </form>
+            </div>
+
         </div>
     );
 }

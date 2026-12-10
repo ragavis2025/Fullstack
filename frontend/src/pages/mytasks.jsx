@@ -16,7 +16,7 @@ function MyTasks() {
                 }
             });
 
-            setTasks(res.data);
+            setTasks(res.data.tasks || []);
 
         } catch (error) {
             alert(error.response?.data?.message || "Failed to fetch tasks");
@@ -59,60 +59,114 @@ function MyTasks() {
                 </h2>
 
                 <div className="overflow-x-auto">
+
                     <table className="w-full border-collapse border">
 
                         <thead>
                             <tr className="bg-slate-200">
+
                                 <th className="border p-3">Title</th>
+
                                 <th className="border p-3">Description</th>
+
                                 <th className="border p-3">Project</th>
-                                <th className="border p-3">Assigned By</th>
+
+                                <th className="border p-3">Assigned To</th>
+
+                                <th className="border p-3">Email</th>
+
                                 <th className="border p-3">Due Date</th>
+
                                 <th className="border p-3">Status</th>
+
                             </tr>
                         </thead>
 
                         <tbody>
+
                             {tasks.length === 0 ? (
+
                                 <tr>
-                                    <td colSpan="6" className="text-center p-4">
+                                    <td colSpan="7" className="text-center p-4">
                                         No tasks assigned to you
                                     </td>
                                 </tr>
+
                             ) : (
+
                                 tasks.map((task) => (
+
                                     <tr key={task._id}>
-                                        <td className="border p-3">{task.title}</td>
-                                        <td className="border p-3">{task.description}</td>
-                                        <td className="border p-3">{task.project}</td>
+
                                         <td className="border p-3">
-                                            {task.createdBy?.name}
+                                            {task.title}
                                         </td>
+
                                         <td className="border p-3">
-                                            {task.dueDate?.slice(0, 10)}
+                                            {task.description}
                                         </td>
+
                                         <td className="border p-3">
+                                            {task.project?.projectName || "N/A"}
+                                        </td>
+
+                                        <td className="border p-3">
+                                            {task.assignedTo?.name || "N/A"}
+                                        </td>
+
+                                        <td className="border p-3">
+                                            {task.assignedTo?.email || "N/A"}
+                                        </td>
+
+                                        <td className="border p-3">
+                                            {task.dueDate
+                                                ? task.dueDate.slice(0, 10)
+                                                : "N/A"}
+                                        </td>
+
+                                        <td className="border p-3">
+
                                             <select
                                                 value={task.status}
                                                 onChange={(e) =>
-                                                    handleStatusChange(task._id, e.target.value)
+                                                    handleStatusChange(
+                                                        task._id,
+                                                        e.target.value
+                                                    )
                                                 }
                                                 className="border p-2 rounded"
                                             >
-                                                <option value="Pending">Pending</option>
-                                                <option value="In Progress">In Progress</option>
-                                                <option value="Completed">Completed</option>
+
+                                                <option value="Pending">
+                                                    Pending
+                                                </option>
+
+                                                <option value="In Progress">
+                                                    In Progress
+                                                </option>
+
+                                                <option value="Completed">
+                                                    Completed
+                                                </option>
+
                                             </select>
+
                                         </td>
+
                                     </tr>
+
                                 ))
+
                             )}
+
                         </tbody>
 
                     </table>
+
                 </div>
 
             </div>
+
         </div>
     );
 }
