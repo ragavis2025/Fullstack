@@ -12,6 +12,11 @@ import AdminDashboard from "./pages/Admin/dashboard";
 import Admin from "./pages/Admin/adminlayout";
 import Userdetails from "./pages/Admin/userdetails";
 import AdminSettings from "./pages/Admin/settings";
+import AddTask from "./pages/Admin/addtask";
+import ViewTasks from "./pages/Admin/viewtasks";
+import MyTasks from "./pages/mytasks";
+import User from "./pages/userlayout";
+import AddProject from "./pages/Admin/addproject";
 function App() {
   return(
     <BrowserRouter>
@@ -21,14 +26,20 @@ function App() {
       <Route path="/tasks" element={<Tasks/>}/>
       <Route path="/team" element={<Team/>}/>
       <Route path="/clients" element={<Clients/>}/>
-      <Route path="/dashboard" element={<Dashboard/>}/>
       <Route path="/calender" element={<Calender/>}/>
       <Route path="/settings" element={<Settings/>}/>
       <Route path="/register" element={<Register/>}/>
+      <Route path="/user" element={<User/>}>
+        <Route path="dashboard" element={<Dashboard/>}/>
+        <Route path="mytasks" element={<MyTasks/>}/>
+      </Route>
       <Route path="/admin" element={<Admin/>}>
         <Route path="dashboard" element={<AdminDashboard/>}/>
         <Route path="userdetails" element={<Userdetails/>}/>
         <Route path="settings" element={<AdminSettings/>}/>
+        <Route path="addtask" element={<AddTask/>}/>
+        <Route path="viewtasks" element={<ViewTasks/>}/>
+        <Route path="addproject" element={<AddProject />} />
       </Route>
     </Routes>
     </BrowserRouter>

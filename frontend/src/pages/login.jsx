@@ -28,7 +28,7 @@ function Login() {
           navigate("/admin/dashboard", {state: response.data.user})
         }else{
           alert("login success");
-          navigate("/dashboard", {state: response.data.user})
+          navigate("/user/dashboard", {state: response.data.user})
         }
       }
     } catch(error){
