@@ -152,10 +152,7 @@ const EditProject = () => {
 
                     <div className="flex gap-3">
 
-                        <button
-                            type="submit"
-                            className="bg-teal-700 text-white px-5 py-2 rounded"
-                        >
+                        <button type="submit" className="bg-teal-700 text-white px-5 py-2 rounded">
                             Update Project
                         </button>
 

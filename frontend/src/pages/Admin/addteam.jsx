@@ -161,7 +161,7 @@ const AddTeam = () => {
                     <div className="mb-4">
 
                         <label className="block mb-2 font-medium">
-                            Team Name
+                            Team Name 
                         </label>
 
                         <input
