@@ -19,13 +19,20 @@ function ViewTasks() {
                 }
             });
 
-            setTasks(res.data.tasks || []);
+            console.log("Tasks response:", res.data);
+
+            const taskData = Array.isArray(res.data)
+                ? res.data
+                : res.data.tasks || res.data.data || [];
+
+            setTasks(taskData);
 
         } catch (error) {
-            console.log(error);
+            console.log("Error fetching tasks:", error.response?.data || error.message);
             alert(error.response?.data?.message || "Failed to fetch tasks");
         }
     };
+
 
     // GET ALL PROJECTS
     const getProjects = async () => {
@@ -38,17 +45,19 @@ function ViewTasks() {
                 }
             });
 
-            setProjects(res.data.projects || []);
+            setProjects(res.data.projects || res.data.data || []);
 
         } catch (error) {
-            console.log(error);
+            console.log("Error fetching projects:", error.response?.data || error.message);
         }
     };
+
 
     useEffect(() => {
         getTasks();
         getProjects();
     }, []);
+
 
     // HANDLE INPUT CHANGE
     const handleChange = (e) => {
@@ -57,6 +66,7 @@ function ViewTasks() {
             [e.target.name]: e.target.value
         });
     };
+
 
     // SELECT TASK FOR EDIT
     const handleEdit = (task) => {
@@ -68,6 +78,7 @@ function ViewTasks() {
         });
     };
 
+
     // UPDATE TASK
     const handleUpdate = async (e) => {
         e.preventDefault();
@@ -75,15 +86,21 @@ function ViewTasks() {
         try {
             const token = localStorage.getItem("token");
 
+            const updateData = {
+                title: editTask.title,
+                description: editTask.description,
+                assignedTo: editTask.assignedTo,
+                dueDate: editTask.dueDate
+            };
+
+            // Include project only if selected
+            if (editTask.project) {
+                updateData.project = editTask.project;
+            }
+
             const res = await API.put(
                 `/api/tasks/update/${editTask._id}`,
-                {
-                    title: editTask.title,
-                    description: editTask.description,
-                    project: editTask.project,
-                    assignedTo: editTask.assignedTo,
-                    dueDate: editTask.dueDate
-                },
+                updateData,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`
@@ -91,15 +108,17 @@ function ViewTasks() {
                 }
             );
 
-            alert(res.data.message);
+            alert(res.data.message || "Task updated successfully");
 
             setEditTask(null);
             getTasks();
 
         } catch (error) {
+            console.log("Update error:", error.response?.data || error.message);
             alert(error.response?.data?.message || "Failed to update task");
         }
     };
+
 
     // DELETE TASK
     const handleDelete = async (id) => {
@@ -124,15 +143,19 @@ function ViewTasks() {
                 }
             );
 
-            alert(res.data.message);
+            alert(res.data.message || "Task deleted successfully");
+
             getTasks();
 
         } catch (error) {
+            console.log("Delete error:", error.response?.data || error.message);
             alert(error.response?.data?.message || "Failed to delete task");
         }
     };
 
+
     return (
+
         <div className="min-h-screen bg-slate-100 p-6">
 
             <div className="max-w-6xl mx-auto bg-white p-6 rounded-lg shadow">
@@ -141,8 +164,10 @@ function ViewTasks() {
                     All Tasks
                 </h2>
 
+
                 {/* EDIT TASK FORM */}
                 {editTask && (
+
                     <form
                         onSubmit={handleUpdate}
                         className="mb-8 p-4 border rounded space-y-3"
@@ -172,7 +197,7 @@ function ViewTasks() {
                         />
 
                         <label className="block font-medium">
-                            Select Project
+                            Select Project (Optional)
                         </label>
 
                         <select
@@ -180,19 +205,23 @@ function ViewTasks() {
                             value={editTask.project}
                             onChange={handleChange}
                             className="w-full border p-2 rounded"
-                            required
                         >
-                            <option value="">Select Project</option>
+
+                            <option value="">No Project</option>
 
                             {projects.map((project) => (
+
                                 <option
                                     key={project._id}
                                     value={project._id}
                                 >
                                     {project.projectName}
                                 </option>
+
                             ))}
+
                         </select>
+
 
                         <label className="block font-medium">
                             Due Date
@@ -206,6 +235,7 @@ function ViewTasks() {
                             className="w-full border p-2 rounded"
                             required
                         />
+
 
                         <div className="flex gap-3">
 
@@ -227,7 +257,9 @@ function ViewTasks() {
                         </div>
 
                     </form>
+
                 )}
+
 
                 {/* TASK TABLE */}
                 <div className="overflow-x-auto">
@@ -235,6 +267,7 @@ function ViewTasks() {
                     <table className="w-full border-collapse border">
 
                         <thead>
+
                             <tr className="bg-slate-200">
 
                                 <th className="border p-3">Title</th>
@@ -248,7 +281,9 @@ function ViewTasks() {
                                 <th className="border p-3">Actions</th>
 
                             </tr>
+
                         </thead>
+
 
                         <tbody>
 
@@ -335,7 +370,9 @@ function ViewTasks() {
             </div>
 
         </div>
+
     );
+
 }
 
 export default ViewTasks;

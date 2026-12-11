@@ -13,16 +13,22 @@ const taskSchema = new mongoose.Schema({
         required: true
     },
 
+    assignmentType: {
+        type: String,
+        enum: ["Individual", "Team"],
+        required: true
+    },
+
     project: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Project",
-        required: true
+        default: null
     },
 
     team: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Team",
-        required: true
+        default: null
     },
 
     assignedTo: {
@@ -47,6 +53,6 @@ const taskSchema = new mongoose.Schema({
         required: true
     }
 
-}, { timestamps: true });
+});
 
 module.exports = mongoose.model("Task", taskSchema);

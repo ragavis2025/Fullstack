@@ -5,7 +5,26 @@ import API from "../components/api";
 function MyTasks() {
 
     const [tasks, setTasks] = useState([]);
+    const [loggedInUserId, setLoggedInUserId] = useState("");
 
+    // GET LOGGED-IN USER ID FROM TOKEN
+    const getUserId = () => {
+        try {
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                return "";
+            }
+
+            const payload = JSON.parse(atob(token.split(".")[1]));
+
+            return payload.id || payload._id || "";
+        } catch (error) {
+            return "";
+        }
+    };
+
+    // GET MY TASKS AND TEAM MEMBERS' TASKS
     const getMyTasks = async () => {
         try {
             const token = localStorage.getItem("token");
@@ -24,9 +43,11 @@ function MyTasks() {
     };
 
     useEffect(() => {
+        setLoggedInUserId(getUserId());
         getMyTasks();
     }, []);
 
+    // UPDATE ONLY MY TASK STATUS
     const handleStatusChange = async (id, status) => {
         try {
             const token = localStorage.getItem("token");
@@ -42,6 +63,7 @@ function MyTasks() {
             );
 
             alert(res.data.message);
+
             getMyTasks();
 
         } catch (error) {
@@ -55,7 +77,7 @@ function MyTasks() {
             <div className="max-w-6xl mx-auto bg-white p-6 rounded-lg shadow">
 
                 <h2 className="text-2xl font-semibold text-teal-700 mb-6">
-                    My Tasks
+                    My Tasks & Team Tasks
                 </h2>
 
                 <div className="overflow-x-auto">
@@ -88,74 +110,101 @@ function MyTasks() {
 
                                 <tr>
                                     <td colSpan="7" className="text-center p-4">
-                                        No tasks assigned to you
+                                        No tasks found for you or your team
                                     </td>
                                 </tr>
 
                             ) : (
 
-                                tasks.map((task) => (
+                                tasks.map((task) => {
 
-                                    <tr key={task._id}>
+                                    const assignedUserId =
+                                        task.assignedTo?._id?.toString() || "";
 
-                                        <td className="border p-3">
-                                            {task.title}
-                                        </td>
+                                    const isMyTask =
+                                        assignedUserId === loggedInUserId.toString();
 
-                                        <td className="border p-3">
-                                            {task.description}
-                                        </td>
+                                    return (
 
-                                        <td className="border p-3">
-                                            {task.project?.projectName || "N/A"}
-                                        </td>
+                                        <tr
+                                            key={task._id}
+                                            className={isMyTask ? "bg-white" : "bg-slate-50"}
+                                        >
 
-                                        <td className="border p-3">
-                                            {task.assignedTo?.name || "N/A"}
-                                        </td>
+                                            <td className="border p-3">
+                                                {task.title}
+                                                {isMyTask && (
+                                                    <span className="block text-xs text-teal-700 font-semibold">
+                                                        My Task
+                                                    </span>
+                                                )}
+                                            </td>
 
-                                        <td className="border p-3">
-                                            {task.assignedTo?.email || "N/A"}
-                                        </td>
+                                            <td className="border p-3">
+                                                {task.description}
+                                            </td>
 
-                                        <td className="border p-3">
-                                            {task.dueDate
-                                                ? task.dueDate.slice(0, 10)
-                                                : "N/A"}
-                                        </td>
+                                            <td className="border p-3">
+                                                {task.project?.projectName || "N/A"}
+                                            </td>
 
-                                        <td className="border p-3">
+                                            <td className="border p-3">
+                                                {task.assignedTo?.name || "N/A"}
+                                            </td>
 
-                                            <select
-                                                value={task.status}
-                                                onChange={(e) =>
-                                                    handleStatusChange(
-                                                        task._id,
-                                                        e.target.value
-                                                    )
-                                                }
-                                                className="border p-2 rounded"
-                                            >
+                                            <td className="border p-3">
+                                                {task.assignedTo?.email || "N/A"}
+                                            </td>
 
-                                                <option value="Pending">
-                                                    Pending
-                                                </option>
+                                            <td className="border p-3">
+                                                {task.dueDate
+                                                    ? task.dueDate.slice(0, 10)
+                                                    : "N/A"}
+                                            </td>
 
-                                                <option value="In Progress">
-                                                    In Progress
-                                                </option>
+                                            <td className="border p-3">
 
-                                                <option value="Completed">
-                                                    Completed
-                                                </option>
+                                                {isMyTask ? (
 
-                                            </select>
+                                                    <select
+                                                        value={task.status}
+                                                        onChange={(e) =>
+                                                            handleStatusChange(
+                                                                task._id,
+                                                                e.target.value
+                                                            )
+                                                        }
+                                                        className="border p-2 rounded"
+                                                    >
 
-                                        </td>
+                                                        <option value="Pending">
+                                                            Pending
+                                                        </option>
 
-                                    </tr>
+                                                        <option value="In Progress">
+                                                            In Progress
+                                                        </option>
 
-                                ))
+                                                        <option value="Completed">
+                                                            Completed
+                                                        </option>
+
+                                                    </select>
+
+                                                ) : (
+
+                                                    <span className="text-slate-700">
+                                                        {task.status}
+                                                    </span>
+
+                                                )}
+
+                                            </td>
+
+                                        </tr>
+
+                                    );
+                                })
 
                             )}
 

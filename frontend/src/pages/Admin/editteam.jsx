@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import API from "../../components/api";
 import { useNavigate, useParams } from "react-router-dom";
 
 const EditTeam = () => {
@@ -17,11 +17,14 @@ const EditTeam = () => {
     const [teamLeader, setTeamLeader] = useState("");
     const [members, setMembers] = useState([""]);
 
+    const [loading, setLoading] = useState(true);
+
     // GET USERS
     const getUsers = async () => {
         try {
-            const response = await axios.get(
-                "http://localhost:5001/api/users/getusers",
+
+            const response = await API.get(
+                "/api/users/getUsers",
                 {
                     headers: {
                         Authorization: `Bearer ${token}`
@@ -29,22 +32,26 @@ const EditTeam = () => {
                 }
             );
 
+            console.log("Users:", response.data);
+
             setUsers(
-                (response.data.users || []).filter(
+                (response.data.data || []).filter(
                     (user) => user.role === "user"
                 )
             );
 
         } catch (error) {
-            console.log(error);
+            console.log("Error fetching users:", error.response?.data || error.message);
         }
     };
+
 
     // GET TEAM DETAILS
     const getTeam = async () => {
         try {
-            const response = await axios.get(
-                `http://localhost:5001/api/teams/${id}`,
+
+            const response = await API.get(
+                `/api/teams/${id}`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`
@@ -56,7 +63,10 @@ const EditTeam = () => {
 
             setTeamName(team.teamName);
             setDescription(team.description);
-            setTeamLeader(team.teamLeader?._id || team.teamLeader);
+
+            setTeamLeader(
+                team.teamLeader?._id || team.teamLeader || ""
+            );
 
             setMembers(
                 team.members?.map((member) =>
@@ -65,51 +75,87 @@ const EditTeam = () => {
             );
 
         } catch (error) {
-            console.log(error);
+            console.log("Error fetching team:", error.response?.data || error.message);
+            alert(error.response?.data?.message || "Unable to fetch team details");
         }
     };
 
+
     useEffect(() => {
-        getUsers();
-        getTeam();
+
+        const loadDetails = async () => {
+            setLoading(true);
+
+            await Promise.all([
+                getUsers(),
+                getTeam()
+            ]);
+
+            setLoading(false);
+        };
+
+        loadDetails();
+
     }, [id]);
 
+
+    // ADD MEMBER
     const addMember = () => {
         setMembers([...members, ""]);
     };
 
+
+    // REMOVE MEMBER
     const removeMember = (index) => {
+
         setMembers(
             members.filter((_, i) => i !== index)
         );
     };
 
+
+    // HANDLE MEMBER CHANGE
     const handleMemberChange = (index, value) => {
+
         const updatedMembers = [...members];
+
         updatedMembers[index] = value;
+
         setMembers(updatedMembers);
     };
 
+
     // UPDATE TEAM
     const handleSubmit = async (e) => {
+
         e.preventDefault();
 
         try {
+
             const selectedMembers = members.filter(
                 (member) => member !== ""
             );
 
-            if (!selectedMembers.includes(teamLeader)) {
-                selectedMembers.push(teamLeader);
+            // REMOVE DUPLICATE MEMBERS
+            const uniqueMembers = [...new Set(selectedMembers)];
+
+            // TEAM LEADER MUST BE A MEMBER
+            if (!uniqueMembers.includes(teamLeader)) {
+                uniqueMembers.push(teamLeader);
             }
 
-            const response = await axios.put(
-                `http://localhost:5001/api/teams/update/${id}`,
+            if (uniqueMembers.length === 0 || !teamLeader) {
+                alert("Please select a team leader and members");
+                return;
+            }
+
+            const response = await API.put(
+                `/api/teams/update/${id}`,
                 {
                     teamName,
                     description,
                     teamLeader,
-                    members: selectedMembers
+                    members: uniqueMembers
                 },
                 {
                     headers: {
@@ -119,15 +165,29 @@ const EditTeam = () => {
             );
 
             alert(response.data.message);
+
             navigate("/admin/viewteams");
 
         } catch (error) {
+
+            console.log("Update error:", error.response?.data || error.message);
+
             alert(
                 error.response?.data?.message ||
                 "Unable to update team"
             );
         }
     };
+
+
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-slate-100 p-6 text-center">
+                Loading team details...
+            </div>
+        );
+    }
+
 
     return (
         <div className="min-h-screen bg-slate-100 p-6">
@@ -140,6 +200,7 @@ const EditTeam = () => {
 
                 <form onSubmit={handleSubmit}>
 
+                    {/* TEAM NAME */}
                     <label className="block mb-2 font-medium">
                         Team Name
                     </label>
@@ -152,6 +213,8 @@ const EditTeam = () => {
                         required
                     />
 
+
+                    {/* DESCRIPTION */}
                     <label className="block mb-2 font-medium">
                         Description
                     </label>
@@ -163,6 +226,8 @@ const EditTeam = () => {
                         required
                     />
 
+
+                    {/* TEAM LEADER */}
                     <label className="block mb-2 font-medium">
                         Team Leader
                     </label>
@@ -173,15 +238,26 @@ const EditTeam = () => {
                         className="w-full border p-2 rounded mb-4"
                         required
                     >
-                        <option value="">Select Team Leader</option>
+
+                        <option value="">
+                            Select Team Leader
+                        </option>
 
                         {users.map((user) => (
-                            <option key={user._id} value={user._id}>
+
+                            <option
+                                key={user._id}
+                                value={user._id}
+                            >
                                 {user.name} - {user.email}
                             </option>
+
                         ))}
+
                     </select>
 
+
+                    {/* TEAM MEMBERS */}
                     <label className="block mb-2 font-medium">
                         Team Members
                     </label>
@@ -193,7 +269,11 @@ const EditTeam = () => {
                         );
 
                         return (
-                            <div key={index} className="flex gap-2 mb-3">
+
+                            <div
+                                key={index}
+                                className="flex gap-2 mb-3"
+                            >
 
                                 <select
                                     value={member}
@@ -202,11 +282,13 @@ const EditTeam = () => {
                                     }
                                     className="flex-1 border p-2 rounded"
                                 >
+
                                     <option value="">
                                         Select Member {index + 1}
                                     </option>
 
                                     {users.map((user) => (
+
                                         <option
                                             key={user._id}
                                             value={user._id}
@@ -217,10 +299,14 @@ const EditTeam = () => {
                                         >
                                             {user.name} - {user.email}
                                         </option>
+
                                     ))}
+
                                 </select>
 
+
                                 {members.length > 1 && (
+
                                     <button
                                         type="button"
                                         onClick={() => removeMember(index)}
@@ -228,12 +314,16 @@ const EditTeam = () => {
                                     >
                                         Remove
                                     </button>
+
                                 )}
 
                             </div>
+
                         );
                     })}
 
+
+                    {/* ADD MEMBER */}
                     <button
                         type="button"
                         onClick={addMember}
@@ -242,6 +332,8 @@ const EditTeam = () => {
                         + Add Member
                     </button>
 
+
+                    {/* BUTTONS */}
                     <div className="flex gap-3">
 
                         <button
@@ -264,6 +356,7 @@ const EditTeam = () => {
                 </form>
 
             </div>
+
         </div>
     );
 };

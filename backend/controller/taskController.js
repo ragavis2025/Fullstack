@@ -1,52 +1,95 @@
 
 const Task = require("../models/task");
-const Project = require("../models/project");
 const Team = require("../models/team");
+const User = require("../models/user");
+const Project = require("../models/project");
 
 
 // 1. ADD TASK - ADMIN
 const addTask = async (req, res) => {
     try {
-        const { title, description, project, assignedTo, dueDate } = req.body;
+        const {
+            title,
+            description,
+            assignmentType,
+            team,
+            assignedTo,
+            dueDate
+        } = req.body;
 
-        if (!title || !description || !project || !assignedTo || !dueDate) {
+        if (!title || !description || !assignmentType || !assignedTo || !dueDate) {
             return res.status(400).json({
                 message: "All fields are required"
             });
         }
 
-        const projectData = await Project.findById(project);
-
-        if (!projectData) {
-            return res.status(404).json({
-                message: "Project not found"
-            });
-        }
-
-        const teamData = await Team.findById(projectData.team);
-
-        if (!teamData) {
-            return res.status(404).json({
-                message: "Project team not found"
-            });
-        }
-
-        // CHECK WHETHER ASSIGNED USER BELONGS TO PROJECT TEAM
-        const memberExists = teamData.members.some(
-            member => member.toString() === assignedTo
-        );
-
-        if (!memberExists) {
+        if (!["Individual", "Team"].includes(assignmentType)) {
             return res.status(400).json({
-                message: "Selected user is not a member of this team"
+                message: "Invalid assignment type"
             });
         }
 
+        const user = await User.findById(assignedTo);
+
+        if (!user) {
+            return res.status(404).json({
+                message: "Assigned user not found"
+            });
+        }
+
+        let teamId = null;
+        let projectId = null;
+
+        // TEAM TASK
+        if (assignmentType === "Team") {
+
+            if (!team) {
+                return res.status(400).json({
+                    message: "Please select a team"
+                });
+            }
+
+            const teamData = await Team.findById(team);
+
+            if (!teamData) {
+                return res.status(404).json({
+                    message: "Team not found"
+                });
+            }
+
+            // CHECK TEAM MEMBER
+            const memberExists = teamData.members.some(
+                member => member.toString() === assignedTo
+            );
+
+            if (!memberExists) {
+                return res.status(400).json({
+                    message: "Selected user is not a member of this team"
+                });
+            }
+
+            // FIND PROJECT ASSOCIATED WITH TEAM
+            const projectData = await Project.findOne({
+                team: team
+            });
+
+            if (!projectData) {
+                return res.status(400).json({
+                    message: "No project found for this team. Please create a project first."
+                });
+            }
+
+            teamId = team;
+            projectId = projectData._id;
+        }
+
+        // CREATE TASK
         const task = await Task.create({
             title,
             description,
-            project,
-            team: projectData.team,
+            assignmentType,
+            team: teamId,
+            project: projectId,
             assignedTo,
             dueDate,
             createdBy: req.user.id,
@@ -59,6 +102,7 @@ const addTask = async (req, res) => {
         });
 
     } catch (error) {
+
         if (error.name === "CastError") {
             return res.status(400).json({
                 message: "Invalid ID"
@@ -114,6 +158,7 @@ const getTaskById = async (req, res) => {
         });
 
     } catch (error) {
+
         if (error.name === "CastError") {
             return res.status(400).json({
                 message: "Invalid task ID"
@@ -130,9 +175,14 @@ const getTaskById = async (req, res) => {
 // 4. UPDATE TASK - ADMIN
 const updateTask = async (req, res) => {
     try {
-        const { title, description, project, assignedTo, dueDate } = req.body;
+        const {
+            title,
+            description,
+            assignedTo,
+            dueDate
+        } = req.body;
 
-        if (!title || !description || !project || !assignedTo || !dueDate) {
+        if (!title || !description || !assignedTo || !dueDate) {
             return res.status(400).json({
                 message: "All fields are required"
             });
@@ -146,37 +196,38 @@ const updateTask = async (req, res) => {
             });
         }
 
-        const projectData = await Project.findById(project);
+        const user = await User.findById(assignedTo);
 
-        if (!projectData) {
+        if (!user) {
             return res.status(404).json({
-                message: "Project not found"
+                message: "Assigned user not found"
             });
         }
 
-        const teamData = await Team.findById(projectData.team);
+        // CHECK TEAM MEMBER
+        if (existingTask.assignmentType === "Team") {
 
-        if (!teamData) {
-            return res.status(404).json({
-                message: "Project team not found"
-            });
-        }
+            const teamData = await Team.findById(existingTask.team);
 
-        // CHECK WHETHER ASSIGNED USER BELONGS TO PROJECT TEAM
-        const memberExists = teamData.members.some(
-            member => member.toString() === assignedTo
-        );
+            if (!teamData) {
+                return res.status(404).json({
+                    message: "Team not found"
+                });
+            }
 
-        if (!memberExists) {
-            return res.status(400).json({
-                message: "Selected user is not a member of this team"
-            });
+            const memberExists = teamData.members.some(
+                member => member.toString() === assignedTo
+            );
+
+            if (!memberExists) {
+                return res.status(400).json({
+                    message: "Selected user is not a member of this team"
+                });
+            }
         }
 
         existingTask.title = title;
         existingTask.description = description;
-        existingTask.project = project;
-        existingTask.team = projectData.team;
         existingTask.assignedTo = assignedTo;
         existingTask.dueDate = dueDate;
 
@@ -188,6 +239,7 @@ const updateTask = async (req, res) => {
         });
 
     } catch (error) {
+
         if (error.name === "CastError") {
             return res.status(400).json({
                 message: "Invalid ID"
@@ -217,6 +269,7 @@ const deleteTask = async (req, res) => {
         });
 
     } catch (error) {
+
         if (error.name === "CastError") {
             return res.status(400).json({
                 message: "Invalid task ID"
@@ -230,17 +283,29 @@ const deleteTask = async (req, res) => {
 };
 
 
-// 6. GET MY TEAM TASKS - STUDENT
+// 6. GET MY TASKS AND TEAM MEMBERS' TASKS - USER
 const getMyTasks = async (req, res) => {
     try {
+
+        // FIND TEAMS WHERE LOGGED-IN USER IS A MEMBER
         const teams = await Team.find({
             members: req.user.id
-        });
+        }).select("_id");
 
+        // GET TEAM IDS
         const teamIds = teams.map(team => team._id);
 
+        // GET OWN TASKS AND ALL TASKS FROM MY TEAMS
         const tasks = await Task.find({
-            team: { $in: teamIds }
+            $or: [
+                {
+                    assignedTo: req.user.id
+                },
+                {
+                    team: { $in: teamIds },
+                    assignmentType: "Team"
+                }
+            ]
         })
             .populate("project", "projectName description")
             .populate("team", "teamName")
@@ -259,7 +324,7 @@ const getMyTasks = async (req, res) => {
 };
 
 
-// 7. UPDATE TASK STATUS - TEAM MEMBER
+// 7. UPDATE TASK STATUS - USER
 const updateTaskStatus = async (req, res) => {
     try {
         const { status } = req.body;
@@ -276,28 +341,28 @@ const updateTaskStatus = async (req, res) => {
             });
         }
 
-        const task = await Task.findById(req.params.id);
+        // UPDATE ONLY LOGGED-IN USER'S TASK
+        const task = await Task.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                assignedTo: req.user.id
+            },
+            {
+                $set: {
+                    status: status
+                }
+            },
+            {
+                returnDocument: "after",
+                runValidators: true
+            }
+        );
 
         if (!task) {
             return res.status(404).json({
-                message: "Task not found"
+                message: "Task not found or not assigned to you"
             });
         }
-
-        const team = await Team.findOne({
-            _id: task.team,
-            members: req.user.id
-        });
-
-        if (!team) {
-            return res.status(403).json({
-                message: "You are not a member of this team"
-            });
-        }
-
-        task.status = status;
-
-        await task.save();
 
         res.status(200).json({
             message: "Task status updated successfully",
@@ -305,6 +370,7 @@ const updateTaskStatus = async (req, res) => {
         });
 
     } catch (error) {
+
         if (error.name === "CastError") {
             return res.status(400).json({
                 message: "Invalid task ID"

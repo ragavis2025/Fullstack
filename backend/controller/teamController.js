@@ -149,7 +149,7 @@ const updateTeam = async (req, res) => {
                 members: uniqueMembers
             },
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true
             }
         );
